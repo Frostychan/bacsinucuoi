@@ -16,6 +16,10 @@
             <x-input-label for="avatar" value="Ảnh đại diện" />
             @if ($user->avatar_path)
                 <img src="{{ asset('storage/'.$user->avatar_path) }}" alt="Ảnh đại diện hiện tại" width="96" height="96" class="mb-3 rounded-full object-cover">
+                <label for="remove_avatar" class="form-help">
+                    <input id="remove_avatar" name="remove_avatar" type="checkbox" value="1" @checked(old('remove_avatar'))>
+                    Xóa ảnh đại diện khi lưu nếu không chọn ảnh mới
+                </label>
             @endif
             <input id="avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" class="form-control">
             <p class="form-help">JPG, PNG hoặc WebP; tối đa 5 MB.</p>

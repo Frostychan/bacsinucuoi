@@ -99,6 +99,72 @@ class ProfileTest extends TestCase
             ->assertSee('storage/'.$user->avatar_path, false);
     }
 
+    public function test_user_can_remove_their_avatar(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('avatars/current.png', 'current image');
+        $user = User::factory()->create();
+        $user->avatar_path = 'avatars/current.png';
+        $user->save();
+
+        $this->actingAs($user)
+            ->get(route('profile.edit'))
+            ->assertSee('name="remove_avatar"', false)
+            ->assertSee('Xóa ảnh đại diện khi lưu nếu không chọn ảnh mới');
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'remove_avatar' => '1',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('profile.edit'));
+
+        $this->assertNull($user->refresh()->avatar_path);
+        Storage::disk('public')->assertMissing('avatars/current.png');
+    }
+
+    public function test_profile_update_keeps_the_current_avatar_without_a_removal_request(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('avatars/current.png', 'current image');
+        $user = User::factory()->create();
+        $user->avatar_path = 'avatars/current.png';
+        $user->save();
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => 'Updated Name',
+                'email' => $user->email,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('avatars/current.png', $user->refresh()->avatar_path);
+        Storage::disk('public')->assertExists('avatars/current.png');
+    }
+
+    public function test_invalid_avatar_removal_value_does_not_remove_the_current_avatar(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('avatars/current.png', 'current image');
+        $user = User::factory()->create();
+        $user->avatar_path = 'avatars/current.png';
+        $user->save();
+
+        $this->actingAs($user)
+            ->from(route('profile.edit'))
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'remove_avatar' => 'yes',
+            ])
+            ->assertSessionHasErrors('remove_avatar');
+
+        $this->assertSame('avatars/current.png', $user->refresh()->avatar_path);
+        Storage::disk('public')->assertExists('avatars/current.png');
+    }
+
     public function test_user_cannot_upload_a_non_image_as_an_avatar(): void
     {
         Storage::fake('public');

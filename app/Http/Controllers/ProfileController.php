@@ -30,7 +30,8 @@ class ProfileController extends Controller
     {
         $data = $request->validated();
         $avatar = $data['avatar'] ?? null;
-        unset($data['avatar']);
+        $removeAvatar = $request->boolean('remove_avatar');
+        unset($data['avatar'], $data['remove_avatar']);
 
         $user = $request->user();
         $user->fill($data);
@@ -46,10 +47,12 @@ class ProfileController extends Controller
         $oldAvatarPath = $user->avatar_path;
         if ($newAvatarPath !== null) {
             $user->avatar_path = $newAvatarPath;
+        } elseif ($removeAvatar) {
+            $user->avatar_path = null;
         }
         $user->save();
 
-        if ($newAvatarPath !== null && $oldAvatarPath !== null && str_starts_with($oldAvatarPath, 'avatars/')) {
+        if (($newAvatarPath !== null || $removeAvatar) && $oldAvatarPath !== null && str_starts_with($oldAvatarPath, 'avatars/')) {
             Storage::disk('public')->delete($oldAvatarPath);
         }
 

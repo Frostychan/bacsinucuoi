@@ -32,6 +32,7 @@ class ProfileUpdateRequest extends FormRequest
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'remove_avatar' => ['sometimes', 'boolean'],
         ];
 
         if ($this->user()->isRole('customer', 'doctor')) {
