@@ -8,9 +8,19 @@
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" class="profile-form">
+    <form method="post" action="{{ route('profile.update') }}" class="profile-form" enctype="multipart/form-data">
         @csrf
         @method('patch')
+
+        <div>
+            <x-input-label for="avatar" value="Ảnh đại diện" />
+            @if ($user->avatar_path)
+                <img src="{{ asset('storage/'.$user->avatar_path) }}" alt="Ảnh đại diện hiện tại" width="96" height="96" class="mb-3 rounded-full object-cover">
+            @endif
+            <input id="avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" class="form-control">
+            <p class="form-help">JPG, PNG hoặc WebP; tối đa 5 MB.</p>
+            <x-input-error class="form-error" :messages="$errors->get('avatar')" />
+        </div>
 
         <div>
             <x-input-label for="name" value="Họ và tên" />
@@ -42,10 +52,10 @@
             @endif
         </div>
 
-        @if ($user->isRole('customer'))
+        @if ($user->isRole('customer', 'doctor'))
             <div class="profile-subsection">
-                <h3>Thông tin khách hàng</h3>
-                <p>Các thông tin này được chia sẻ với bác sĩ phụ trách khi bạn có lịch hẹn với bác sĩ đó.</p>
+                <h3>{{ $user->isRole('doctor') ? 'Thông tin bác sĩ' : 'Thông tin khách hàng' }}</h3>
+                <p>{{ $user->isRole('doctor') ? 'Cập nhật thông tin liên hệ và cá nhân trên hồ sơ bác sĩ.' : 'Các thông tin này được chia sẻ với bác sĩ phụ trách khi bạn có lịch hẹn với bác sĩ đó.' }}</p>
             </div>
 
             <div>

@@ -7,7 +7,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use RuntimeException;
 
 class ProfileController extends Controller
 {
@@ -26,13 +28,30 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $data = $request->validated();
+        $avatar = $data['avatar'] ?? null;
+        unset($data['avatar']);
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $user = $request->user();
+        $user->fill($data);
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
         }
 
-        $request->user()->save();
+        $newAvatarPath = $avatar?->store('avatars', 'public');
+        if ($newAvatarPath === false) {
+            throw new RuntimeException('Không thể lưu ảnh đại diện.');
+        }
+        $oldAvatarPath = $user->avatar_path;
+        if ($newAvatarPath !== null) {
+            $user->avatar_path = $newAvatarPath;
+        }
+        $user->save();
+
+        if ($newAvatarPath !== null && $oldAvatarPath !== null && str_starts_with($oldAvatarPath, 'avatars/')) {
+            Storage::disk('public')->delete($oldAvatarPath);
+        }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
@@ -51,6 +70,9 @@ class ProfileController extends Controller
         Auth::logout();
 
         $user->delete();
+        if ($user->avatar_path !== null && str_starts_with($user->avatar_path, 'avatars/')) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

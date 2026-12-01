@@ -9,6 +9,7 @@ use App\Services\GeminiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ChatbotTest extends TestCase
@@ -26,7 +27,19 @@ class ChatbotTest extends TestCase
             ->assertSee('href="'.route('catalog.doctors').'"', false)
             ->assertSee('xem danh sách bác sĩ')
             ->assertSee('/chatbot/send', false)
-            ->assertSee('/chatbot/reset', false);
+            ->assertSee('/chatbot/reset', false)
+            ->assertDontSee('<input type="checkbox" data-chatbot-profile-context', false);
+    }
+
+    public function test_patient_can_see_the_optional_profile_context_consent(): void
+    {
+        $patient = User::factory()->create(['role' => 'customer']);
+
+        $this->actingAs($patient)
+            ->get(route('chatbot'))
+            ->assertSee('<input type="checkbox" data-chatbot-profile-context', false)
+            ->assertSee('Cho phép dùng ngữ cảnh hồ sơ')
+            ->assertSee('Chỉ gửi tuổi và giới tính nếu bạn đồng ý.');
     }
 
     public function test_login_page_hides_the_chat_button_and_keeps_the_csrf_token(): void
@@ -89,7 +102,7 @@ class ChatbotTest extends TestCase
         $this->mock(GeminiService::class)
             ->shouldReceive('chat')
             ->once()
-            ->with([], $message, $availableDoctors)
+            ->with([], $message, $availableDoctors, [])
             ->andReturn($reply);
 
         $this->postJson(route('chatbot.send'), ['message' => $message])
@@ -97,6 +110,98 @@ class ChatbotTest extends TestCase
             ->assertSessionHas('chat_history', [
                 ['role' => 'user', 'text' => $message],
                 ['role' => 'model', 'text' => $reply],
+            ]);
+    }
+
+    public function test_patient_can_opt_in_to_share_only_age_and_gender_with_ai(): void
+    {
+        $this->travelTo('2025-06-15 12:00:00');
+
+        $patient = User::factory()->create([
+            'role' => 'customer',
+            'date_of_birth' => today()->subYears(32)->toDateString(),
+            'gender' => 'female',
+            'phone' => '0901234567',
+            'address' => 'Sensitive address',
+        ]);
+        $message = 'Tôi thường xuyên đau đầu.';
+        $reply = 'Bạn có thể tham khảo chuyên khoa phù hợp.';
+
+        $this->mock(GeminiService::class)
+            ->shouldReceive('chat')
+            ->once()
+            ->with([], $message, [], ['age' => 32, 'gender' => 'nữ'])
+            ->andReturn($reply);
+
+        $this->actingAs($patient)
+            ->postJson(route('chatbot.send'), [
+                'message' => $message,
+                'share_profile_context' => true,
+            ])
+            ->assertExactJson(['reply' => $reply])
+            ->assertSessionHas('chat_history', [
+                ['role' => 'user', 'text' => $message],
+                ['role' => 'model', 'text' => $reply],
+            ]);
+    }
+
+    public function test_patient_profile_is_not_shared_without_explicit_consent(): void
+    {
+        $this->travelTo('2025-06-15 12:00:00');
+
+        $patient = User::factory()->create([
+            'role' => 'customer',
+            'date_of_birth' => today()->subYears(32)->toDateString(),
+            'gender' => 'female',
+        ]);
+        $message = 'Tôi thường xuyên đau đầu.';
+        $reply = 'Bạn có thể tham khảo chuyên khoa phù hợp.';
+
+        $this->mock(GeminiService::class)
+            ->shouldReceive('chat')
+            ->once()
+            ->with([], $message, [], [])
+            ->andReturn($reply);
+
+        $this->actingAs($patient)
+            ->postJson(route('chatbot.send'), ['message' => $message])
+            ->assertExactJson(['reply' => $reply]);
+    }
+
+    public function test_guest_cannot_send_a_profile_context_consent(): void
+    {
+        $this->postJson(route('chatbot.send'), [
+            'message' => 'Tôi thường xuyên đau đầu.',
+            'share_profile_context' => true,
+        ])
+            ->assertForbidden()
+            ->assertExactJson([
+                'reply' => 'Chỉ bệnh nhân đã đăng nhập mới có thể đồng ý chia sẻ dữ liệu hồ sơ.',
+            ])
+            ->assertSessionMissing('chat_history');
+    }
+
+    public static function nonPatientRoles(): array
+    {
+        return [
+            'doctor' => ['doctor'],
+            'admin' => ['admin'],
+        ];
+    }
+
+    #[DataProvider('nonPatientRoles')]
+    public function test_profile_context_sharing_is_forbidden_for_non_patient_roles(string $role): void
+    {
+        $user = User::factory()->create(['role' => $role]);
+
+        $this->actingAs($user)
+            ->postJson(route('chatbot.send'), [
+                'message' => 'Tôi thường xuyên đau đầu.',
+                'share_profile_context' => true,
+            ])
+            ->assertForbidden()
+            ->assertExactJson([
+                'reply' => 'Chỉ bệnh nhân đã đăng nhập mới có thể đồng ý chia sẻ dữ liệu hồ sơ.',
             ]);
     }
 
@@ -223,6 +328,37 @@ class ChatbotTest extends TestCase
         ) && str_contains(
             $request->data()['system_instruction']['parts'][0]['text'],
             '"slot_duration":45',
+        ));
+    }
+
+    public function test_gemini_uses_only_patient_age_and_gender_when_context_is_provided(): void
+    {
+        $url = 'https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent';
+        config([
+            'services.gemini.model' => 'test-model',
+            'services.gemini.key' => 'test-api-key',
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            $url => Http::response([
+                'candidates' => [
+                    ['content' => ['parts' => [['text' => 'Bạn có thể tham khảo ý kiến bác sĩ.']]]],
+                ],
+            ]),
+        ]);
+
+        app(GeminiService::class)->chat([], 'Tôi bị đau đầu.', [], [
+            'age' => 32,
+            'gender' => 'nữ',
+        ]);
+
+        Http::assertSent(fn (ClientRequest $request): bool => str_contains(
+            $request->data()['system_instruction']['parts'][0]['text'],
+            'Tuổi: 32; Giới tính: nữ',
+        ) && str_contains(
+            $request->data()['system_instruction']['parts'][0]['text'],
+            'không dùng để chẩn đoán',
         ));
     }
 

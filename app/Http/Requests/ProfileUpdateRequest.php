@@ -31,9 +31,10 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
 
-        if ($this->user()->isRole('customer')) {
+        if ($this->user()->isRole('customer', 'doctor')) {
             $rules += [
                 'phone' => ['nullable', 'string', 'max:30'],
                 'date_of_birth' => ['nullable', 'date', 'before_or_equal:today'],

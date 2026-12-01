@@ -40,4 +40,12 @@ class ContactController extends Controller
 
         return view('admin.contact-messages.index', compact('messages'));
     }
+
+    public function adminDestroy(ContactMessage $contactMessage): RedirectResponse
+    {
+        $contactMessage->delete();
+
+        return redirect()->route('admin.contact-messages.index')
+            ->with('success', 'Liên hệ đã được xóa.');
+    }
 }

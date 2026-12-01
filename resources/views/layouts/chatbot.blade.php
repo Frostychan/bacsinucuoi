@@ -71,7 +71,20 @@
                 </svg>
             </button>
         </form>
-        <p class="chatbot-privacy-note">Nội dung chat được gửi đến AI để trả lời. Vui lòng không nhập thông tin định danh hoặc hồ sơ bệnh án chi tiết.</p>
+        @if (auth()->check() && auth()->user()->isRole('customer'))
+            <div class="chatbot-context-consent">
+                <label>
+                    <input type="checkbox" data-chatbot-profile-context>
+                    <span>
+                        <strong>Cho phép dùng ngữ cảnh hồ sơ</strong>
+                        <small>Gửi tuổi và giới tính trong hồ sơ cùng câu hỏi để AI cá nhân hóa thông tin chung. Bỏ chọn để ngừng chia sẻ trong các tin nhắn tiếp theo.</small>
+                    </span>
+                </label>
+            </div>
+            <p class="chatbot-privacy-note">Chỉ gửi tuổi và giới tính nếu bạn đồng ý. AI không chẩn đoán; không nhập thông tin định danh hoặc bệnh án chi tiết.</p>
+        @else
+            <p class="chatbot-privacy-note">Nội dung chat được gửi đến AI để trả lời. AI không chẩn đoán; vui lòng không nhập thông tin định danh hoặc hồ sơ bệnh án chi tiết.</p>
+        @endif
     </section>
 </div>
 
@@ -283,6 +296,41 @@
             line-height: 1.45;
         }
 
+        .chatbot-context-consent {
+            padding: 10px 12px 6px;
+            border-top: 1px solid #e4edf0;
+            color: #16324f;
+            background: #fff;
+        }
+
+        .chatbot-context-consent label {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .chatbot-context-consent input {
+            margin: 3px 0 0;
+            accent-color: #087e8b;
+        }
+
+        .chatbot-context-consent span,
+        .chatbot-context-consent small {
+            display: block;
+        }
+
+        .chatbot-context-consent strong {
+            font-size: 11px;
+        }
+
+        .chatbot-context-consent small {
+            margin-top: 3px;
+            color: #678096;
+            font-size: 10px;
+            line-height: 1.4;
+        }
+
         .chatbot-input {
             width: 0;
             min-width: 0;
@@ -365,6 +413,7 @@
             const form = widget.querySelector('[data-chatbot-form]');
             const input = widget.querySelector('[data-chatbot-input]');
             const sendButton = widget.querySelector('[data-chatbot-send]');
+            const profileContextConsent = widget.querySelector('[data-chatbot-profile-context]');
 
             const setOpen = (isOpen) => {
                 panel.hidden = !isOpen;
@@ -462,7 +511,11 @@
                 const waitingMessage = addMessage('Đang trả lời...', 'assistant');
 
                 try {
-                    const { response, data } = await postJson(form.dataset.sendUrl, { message: text });
+                    const requestBody = { message: text };
+                    if (profileContextConsent) {
+                        requestBody.share_profile_context = profileContextConsent.checked;
+                    }
+                    const { response, data } = await postJson(form.dataset.sendUrl, requestBody);
                     if (response.status === 429) {
                         waitingMessage.textContent = 'Bạn gửi hơi nhanh, hãy đợi một chút rồi hỏi tiếp nhé.';
                     } else if (response.status === 419) {
@@ -494,6 +547,9 @@
 
                     messages.replaceChildren();
                     addMessage('Xin chào! Bạn có thể mô tả triệu chứng hoặc chuyên khoa cần khám, mình sẽ gợi ý bác sĩ đang nhận lịch phù hợp.', 'assistant');
+                    if (profileContextConsent) {
+                        profileContextConsent.checked = false;
+                    }
                     input.focus();
                 } catch (error) {
                     console.error('Không thể đặt lại cuộc trò chuyện AI.', error);

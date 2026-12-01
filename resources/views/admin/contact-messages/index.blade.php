@@ -17,6 +17,7 @@
                     <th>Họ tên</th>
                     <th>Email</th>
                     <th>Nội dung</th>
+                    <th>Thao tác</th>
                 </tr>
             </thead>
             <tbody>
@@ -26,10 +27,17 @@
                         <td class="product-name">{{ $contactMessage->name }}</td>
                         <td><a href="mailto:{{ $contactMessage->email }}">{{ $contactMessage->email }}</a></td>
                         <td class="medical-note">{{ $contactMessage->message }}</td>
+                        <td>
+                            <form method="POST" action="{{ route('admin.contact-messages.destroy', $contactMessage) }}" onsubmit="return confirm('Bạn có chắc muốn xóa liên hệ này?')">
+                                @csrf
+                                @method('DELETE')
+                                <button class="btn btn-danger" type="submit">Xóa</button>
+                            </form>
+                        </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="4" class="empty-state">Chưa có liên hệ nào.</td>
+                        <td colspan="5" class="empty-state">Chưa có liên hệ nào.</td>
                     </tr>
                 @endforelse
             </tbody>

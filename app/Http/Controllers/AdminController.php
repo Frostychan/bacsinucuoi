@@ -204,6 +204,41 @@ class AdminController extends Controller
         return redirect()->route('admin.appointments.index')->with('success', 'Lịch hẹn đã được xóa.');
     }
 
+    public function specialties(): View
+    {
+        $specialties = Specialty::query()
+            ->withCount('doctors')
+            ->orderBy('name')
+            ->paginate(20);
+
+        return view('admin.specialties.index', compact('specialties'));
+    }
+
+    public function storeSpecialty(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255', Rule::unique(Specialty::class, 'name')],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        Specialty::create($data);
+
+        return redirect()->route('admin.specialties.index')->with('success', 'Chuyên khoa đã được thêm.');
+    }
+
+    public function updateSpecialty(Request $request, Specialty $specialty): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255', Rule::unique(Specialty::class, 'name')->ignore($specialty->id)],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $specialty->update($data);
+
+        return redirect()->route('admin.specialties.index')->with('success', 'Chuyên khoa đã được cập nhật.');
+    }
+
     public function doctors(): View
     {
         if (! app()->runningUnitTests()

@@ -203,7 +203,7 @@ class AppointmentController extends Controller
         $this->authorize('update', $appointment);
         abort_unless($appointment->status === 'completed', 422, 'Chỉ có thể lập hồ sơ sau khi hoàn tất lịch hẹn.');
         $appointment->load('patient', 'medicalRecord.medications');
-        $medicines = Schema::hasColumn('medicines', 'image_path')
+        $medications = Schema::hasColumn('medicines', 'image_path')
             ? Medicine::query()->orderBy('name')->get(['id', 'name', 'image_path'])
             : Medicine::query()->orderBy('name')->get(['id', 'name']);
         $prescribedMedicationQuantities = $appointment->medicalRecord?->medications
@@ -217,7 +217,7 @@ class AppointmentController extends Controller
 
         return view('doctor.medical-records.create', compact(
             'appointment',
-            'medicines',
+            'medications',
             'prescribedMedicationQuantities',
             'prescriptionDetails',
         ));

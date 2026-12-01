@@ -19,11 +19,36 @@ class ChatbotController extends Controller
     public function send(Request $request, GeminiService $gemini)
     {
         $data = $request->validate([
-            'message' => 'required|string|max:1000',
+            'message' => ['required', 'string', 'max:1000'],
+            'share_profile_context' => ['sometimes', 'boolean'],
         ], [
             'message.required' => 'Bạn chưa nhập câu hỏi.',
             'message.max' => 'Câu hỏi tối đa 1000 ký tự.',
         ]);
+        $patientContext = [];
+        if ($request->boolean('share_profile_context')) {
+            $patient = $request->user();
+            if (! $patient?->isRole('customer')) {
+                return response()->json([
+                    'reply' => 'Chỉ bệnh nhân đã đăng nhập mới có thể đồng ý chia sẻ dữ liệu hồ sơ.',
+                ], 403);
+            }
+
+            if ($patient->date_of_birth !== null) {
+                $patientContext['age'] = $patient->date_of_birth->age;
+            }
+
+            $gender = match ($patient->gender) {
+                'female' => 'nữ',
+                'male' => 'nam',
+                'other' => 'khác',
+                default => null,
+            };
+            if ($gender !== null) {
+                $patientContext['gender'] = $gender;
+            }
+        }
+
         $history = session('chat_history', []);
         $availableDoctors = User::query()
             ->where('role', 'doctor')
@@ -51,7 +76,7 @@ class ChatbotController extends Controller
             ->all();
 
         try {
-            $reply = $gemini->chat($history, $data['message'], $availableDoctors);
+            $reply = $gemini->chat($history, $data['message'], $availableDoctors, $patientContext);
         } catch (RuntimeException $e) {
             return response()->json(['reply' => $e->getMessage()], 503);
         }

@@ -16,7 +16,7 @@ class ContactFormTest extends TestCase
         $this->get(route('contact.create'))
             ->assertSee('Liên hệ với chúng tôi')
             ->assertSee('đăng nhập')
-            ->assertDontSee('name="message"', false)
+            ->assertDontSee('action="'.route('contact.store').'"', false)
             ->assertDontSee('Gửi liên hệ');
     }
 
@@ -49,7 +49,8 @@ class ContactFormTest extends TestCase
 
     public function test_invalid_contact_submission_is_rejected_without_saving(): void
     {
-        $this->from(route('contact.create'))
+        $this->actingAs(User::factory()->create())
+            ->from(route('contact.create'))
             ->post(route('contact.store'), [
                 'name' => '',
                 'email' => 'invalid-email',
@@ -74,6 +75,8 @@ class ContactFormTest extends TestCase
             ->assertSee('visitor@example.com')
             ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
             ->assertSee('&lt;b&gt;Need assistance&lt;/b&gt;', false)
+            ->assertSee(route('admin.contact-messages.destroy', ContactMessage::query()->firstOrFail()), false)
+            ->assertSee(route('admin.contact-messages.index'), false)
             ->assertDontSee('<script>alert(1)</script>', false);
     }
 

@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -71,6 +73,63 @@ class ProfileTest extends TestCase
         $this->assertNull($user->email_verified_at);
     }
 
+    public function test_user_can_upload_an_avatar_and_replace_the_previous_file(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('avatars/previous.jpg', 'previous image');
+        $user = User::factory()->create();
+        $user->avatar_path = 'avatars/previous.jpg';
+        $user->save();
+
+        $response = $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'avatar' => UploadedFile::fake()->create('avatar.png', 100, 'image/png'),
+        ]);
+
+        $response->assertRedirect(route('profile.edit'))
+            ->assertSessionHasNoErrors();
+        $user->refresh();
+        $this->assertNotSame('avatars/previous.jpg', $user->avatar_path);
+        Storage::disk('public')->assertExists($user->avatar_path);
+        Storage::disk('public')->assertMissing('avatars/previous.jpg');
+
+        $this->get(route('profile.edit'))
+            ->assertSee('Ảnh đại diện hiện tại')
+            ->assertSee('storage/'.$user->avatar_path, false);
+    }
+
+    public function test_user_cannot_upload_a_non_image_as_an_avatar(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from(route('profile.edit'))
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'avatar' => UploadedFile::fake()->create('avatar.pdf', 100, 'application/pdf'),
+            ])
+            ->assertSessionHasErrors('avatar');
+
+        $this->assertNull($user->refresh()->avatar_path);
+        Storage::disk('public')->assertDirectoryEmpty('avatars');
+    }
+
+    public function test_user_cannot_set_an_avatar_storage_path_directly(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'avatar_path' => 'avatars/untrusted.png',
+        ])->assertRedirect(route('profile.edit'));
+
+        $this->assertNull($user->refresh()->avatar_path);
+    }
+
     public function test_profile_name_cannot_be_changed_to_another_users_name(): void
     {
         $user = User::factory()->create(['name' => 'Current Name']);
@@ -116,6 +175,41 @@ class ProfileTest extends TestCase
         $this->assertSame('1990-05-20', $user->refresh()->date_of_birth->toDateString());
     }
 
+    public function test_doctor_can_update_contact_and_emergency_contact_information(): void
+    {
+        $doctor = User::factory()->create(['role' => 'doctor']);
+
+        $this->actingAs($doctor)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('Thông tin bác sĩ')
+            ->assertSee('Người liên hệ khẩn cấp');
+
+        $this->actingAs($doctor)->patch(route('profile.update'), [
+            'name' => $doctor->name,
+            'email' => $doctor->email,
+            'phone' => '0901234567',
+            'date_of_birth' => '1985-05-20',
+            'gender' => 'female',
+            'address' => '12 Nguyen Trai, Ho Chi Minh City',
+            'emergency_contact_name' => 'Nguyen Van An',
+            'emergency_contact_phone' => '0912345678',
+            'emergency_contact_relationship' => 'Brother',
+        ])->assertSessionHasNoErrors()
+            ->assertRedirect(route('profile.edit'));
+
+        $this->assertDatabaseHas('users', [
+            'id' => $doctor->id,
+            'phone' => '0901234567',
+            'gender' => 'female',
+            'address' => '12 Nguyen Trai, Ho Chi Minh City',
+            'emergency_contact_name' => 'Nguyen Van An',
+            'emergency_contact_phone' => '0912345678',
+            'emergency_contact_relationship' => 'Brother',
+        ]);
+        $this->assertSame('1985-05-20', $doctor->refresh()->date_of_birth->toDateString());
+    }
+
     public function test_customer_cannot_save_a_future_date_of_birth_or_invalid_gender(): void
     {
         $user = User::factory()->create(['role' => 'customer']);
@@ -135,23 +229,23 @@ class ProfileTest extends TestCase
         ]);
     }
 
-    public function test_non_customer_cannot_update_customer_contact_fields(): void
+    public function test_admin_cannot_update_customer_contact_fields(): void
     {
-        $doctor = User::factory()->create([
-            'role' => 'doctor',
+        $admin = User::factory()->create([
+            'role' => 'admin',
             'phone' => '0900000000',
         ]);
 
-        $response = $this->actingAs($doctor)->patch('/profile', [
-            'name' => $doctor->name,
-            'email' => $doctor->email,
+        $response = $this->actingAs($admin)->patch('/profile', [
+            'name' => $admin->name,
+            'email' => $admin->email,
             'phone' => '0911111111',
             'emergency_contact_name' => 'Unexpected Contact',
         ]);
 
         $response->assertSessionHasNoErrors()->assertRedirect('/profile');
-        $this->assertSame('0900000000', $doctor->refresh()->phone);
-        $this->assertNull($doctor->emergency_contact_name);
+        $this->assertSame('0900000000', $admin->refresh()->phone);
+        $this->assertNull($admin->emergency_contact_name);
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
@@ -174,7 +268,11 @@ class ProfileTest extends TestCase
 
     public function test_user_can_delete_their_account(): void
     {
+        Storage::fake('public');
+        Storage::disk('public')->put('avatars/account.jpg', 'avatar image');
         $user = User::factory()->create();
+        $user->avatar_path = 'avatars/account.jpg';
+        $user->save();
 
         $response = $this
             ->actingAs($user)
@@ -188,6 +286,7 @@ class ProfileTest extends TestCase
 
         $this->assertGuest();
         $this->assertNull($user->fresh());
+        Storage::disk('public')->assertMissing('avatars/account.jpg');
     }
 
     public function test_correct_password_must_be_provided_to_delete_account(): void

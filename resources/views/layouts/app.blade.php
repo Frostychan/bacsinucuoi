@@ -43,6 +43,7 @@
         .breadcrumb strong { color: var(--ink); }
         .user-chip { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; font-weight: 600; }
         .avatar { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 50%; color: #fff; background: var(--primary); font-size: 12px; }
+        .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
         .content { width: min(1180px, 89%); margin: 0 auto; padding: 46px 0 70px; flex: 1; }
         .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
         .eyebrow { margin: 0 0 8px; color: var(--primary); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
@@ -171,7 +172,8 @@
         .doctor-admin-card[open] .doctor-admin-toggle { transform: rotate(45deg); }
         .doctor-admin-details { padding: 0 16px 18px; border-top: 1px solid var(--line); }
         .doctor-admin-details h2, .doctor-admin-details h3 { margin: 16px 0 12px; color: var(--ink); font-size: 14px; }
-        .doctor-admin-facts { display: grid; gap: 11px; margin: 0; }
+        .doctor-admin-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; margin: 0; }
+        .doctor-admin-facts .doctor-admin-bio { grid-column: 1 / -1; }
         .doctor-admin-facts > div { display: grid; gap: 3px; }
         .doctor-admin-facts dt { color: var(--muted); font-size: 11px; }
         .doctor-admin-facts dd { margin: 0; color: var(--ink); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
@@ -382,6 +384,7 @@
             .topbar { align-items: flex-start; flex-wrap: wrap; gap: 12px 18px; padding: 14px 5%; }
             .topbar .topnav { order: 3; flex-basis: 100%; }
             .topbar .user-chip { margin-left: auto; }
+            .doctor-admin-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
         @media (max-width: 760px) {
             .virtual-qr-panel { align-items: flex-start; flex-direction: column-reverse; }
@@ -399,6 +402,7 @@
             .patient-user-avatar { width: 40px; height: 40px; }
             .patient-user-created { display: none; }
             .patient-user-facts { grid-template-columns: 1fr; }
+            .doctor-admin-facts { grid-template-columns: 1fr; }
             .doctor-admin-grid { grid-template-columns: 1fr; }
             .dashboard-pending-item { grid-template-columns: 1fr auto; gap: 10px; padding: 14px; }
             .dashboard-pending-time { grid-column: 1 / -1; grid-template-columns: auto auto; justify-content: start; gap: 8px; }
@@ -494,6 +498,9 @@
                 <nav class="topnav" aria-label="Điều hướng chính">
                     <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard', '*.dashboard') ? 'active' : '' }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-dashboard" /></svg></span><span>Tổng quan</span></a>
                     <a href="{{ route('contact.create') }}" class="nav-link {{ request()->routeIs('contact.*') ? 'active' : '' }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-mail" /></svg></span><span>Liên hệ</span></a>
+                    @if (auth()->user()?->isRole('admin') && Route::has('admin.contact-messages.index'))
+                        <a href="{{ route('admin.contact-messages.index') }}" class="nav-link {{ request()->routeIs('admin.contact-messages.*') ? 'active' : '' }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-mail" /></svg></span><span>Hộp thư liên hệ</span></a>
+                    @endif
                     @if (auth()->user()?->isRole('admin') && Route::has('admin.patient-overview'))
                         <a href="{{ route('admin.patient-overview') }}" class="nav-link {{ request()->routeIs('admin.patient-overview') ? 'active' : '' }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-patients" /></svg></span><span>Xem trang bệnh nhân</span></a>
                     @endif
@@ -526,7 +533,7 @@
                     @if (auth()->user()?->isRole('admin') && Route::has('admin.doctors.index'))
                         <a href="{{ route('admin.doctors.index') }}" class="nav-link {{ request()->routeIs('admin.doctors.*') ? 'active' : '' }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-doctor" /></svg></span><span>Bác sĩ</span></a>
                     @endif
-                    @if (Route::has('admin.specialties.index'))
+                    @if (auth()->user()?->isRole('admin') && Route::has('admin.specialties.index'))
                         <a href="{{ route('admin.specialties.index') }}" class="nav-link {{ request()->routeIs('admin.specialties.*') ? 'active' : '' }}"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-specialties" /></svg></span><span>Chuyên khoa</span></a>
                     @endif
                     @if (Route::has('admin.reports.index'))
@@ -545,7 +552,13 @@
                     @auth
                         <span class="role-badge">{{ match (auth()->user()->role) { 'admin' => 'Quản trị', 'doctor' => 'Bác sĩ', default => 'Khách hàng' } }}</span>
                     @endauth
-                    <span class="avatar">{{ auth()->check() ? strtoupper(substr(auth()->user()->name, 0, 1)) : 'M' }}</span>
+                    <span class="avatar">
+                        @if (auth()->user()?->avatar_path)
+                            <img src="{{ asset('storage/'.auth()->user()->avatar_path) }}" alt="Ảnh đại diện">
+                        @else
+                            {{ auth()->check() ? strtoupper(substr(auth()->user()->name, 0, 1)) : 'M' }}
+                        @endif
+                    </span>
                     @auth
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
