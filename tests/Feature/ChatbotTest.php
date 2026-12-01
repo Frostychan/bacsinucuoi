@@ -29,10 +29,10 @@ class ChatbotTest extends TestCase
             ->assertSee('/chatbot/reset', false);
     }
 
-    public function test_guest_layout_displays_the_chat_button_and_csrf_token(): void
+    public function test_login_page_hides_the_chat_button_and_keeps_the_csrf_token(): void
     {
         $this->get(route('login'))
-            ->assertSee('data-chatbot-widget', false)
+            ->assertDontSee('data-chatbot-widget', false)
             ->assertSee('meta name="csrf-token"', false);
     }
 
@@ -57,7 +57,7 @@ class ChatbotTest extends TestCase
             ->assertSee('300.000 đ');
     }
 
-    public function test_valid_message_returns_the_ai_reply_and_saves_chat_history(): void
+    public function test_guest_can_chat_with_ai_and_saves_chat_history(): void
     {
         $message = 'Tôi muốn đặt lịch khám.';
         $reply = 'Bạn vui lòng chọn bác sĩ và khung giờ phù hợp.';
@@ -175,6 +175,10 @@ class ChatbotTest extends TestCase
             && str_contains(
                 $request->data()['system_instruction']['parts'][0]['text'],
                 '"login_required": true',
+            )
+            && str_contains(
+                $request->data()['system_instruction']['parts'][0]['text'],
+                'Khách có thể trò chuyện và nhận tư vấn từ trợ lý mà không cần đăng nhập',
             ));
     }
 

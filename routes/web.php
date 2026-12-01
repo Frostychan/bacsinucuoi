@@ -50,7 +50,7 @@ Route::get('/specialties', [CatalogController::class, 'specialties'])->name('cat
 Route::get('/doctors', [CatalogController::class, 'doctors'])->name('catalog.doctors');
 Route::get('/services', [CatalogController::class, 'services'])->name('catalog.services');
 Route::get('/contact', [ContactController::class, 'create'])->name('contact.create');
-Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:10,1')->name('contact.store');
+Route::post('/contact', [ContactController::class, 'store'])->middleware(['auth', 'throttle:10,1'])->name('contact.store');
 
 Route::get('/dashboard', [DashboardController::class, 'redirect'])
     ->middleware(['auth', 'verified'])

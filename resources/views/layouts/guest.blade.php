@@ -66,6 +66,8 @@
             </div>
         </main>
     </div>
-    @include('layouts.chatbot')
+    @unless (request()->routeIs('login'))
+        @include('layouts.chatbot')
+    @endunless
 </body>
 </html>

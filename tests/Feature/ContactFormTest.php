@@ -11,14 +11,24 @@ class ContactFormTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_can_open_the_contact_form(): void
+    public function test_guest_can_open_the_contact_page_but_must_log_in_to_send_a_message(): void
     {
         $this->get(route('contact.create'))
             ->assertSee('Liên hệ với chúng tôi')
-            ->assertSee('name="name"', false)
-            ->assertSee('name="email"', false)
-            ->assertSee('name="message"', false)
-            ->assertSee('Gửi liên hệ');
+            ->assertSee('đăng nhập')
+            ->assertDontSee('name="message"', false)
+            ->assertDontSee('Gửi liên hệ');
+    }
+
+    public function test_guest_cannot_submit_a_contact_message(): void
+    {
+        $this->post(route('contact.store'), [
+            'name' => 'Nguyen Van A',
+            'email' => 'nguyenvana@example.com',
+            'message' => 'Toi muon hoi ve lich kham.',
+        ])->assertRedirect(route('login'));
+
+        $this->assertDatabaseCount('contact_messages', 0);
     }
 
     public function test_valid_contact_submission_is_saved_and_returns_confirmation(): void
@@ -29,7 +39,8 @@ class ContactFormTest extends TestCase
             'message' => 'Toi muon hoi ve lich kham.',
         ];
 
-        $this->post(route('contact.store'), $formData)
+        $this->actingAs(User::factory()->create())
+            ->post(route('contact.store'), $formData)
             ->assertRedirect(route('contact.create'))
             ->assertSessionHas('success', 'Cảm ơn bạn đã gửi liên hệ. Chúng tôi sẽ phản hồi sớm.');
 
