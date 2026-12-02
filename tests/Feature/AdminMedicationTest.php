@@ -7,8 +7,8 @@ use App\Models\User;
 use App\Services\MedicineImageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -272,6 +272,7 @@ class AdminMedicationTest extends TestCase
                     ],
                 ],
             ]),
+            'dailymed.nlm.nih.gov/dailymed/services/v2/spls.json*' => Http::response(['data' => []]),
         ]);
 
         $this->actingAs($admin)
@@ -320,6 +321,11 @@ class AdminMedicationTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
 
+        Http::preventStrayRequests();
+        Http::fake([
+            'dailymed.nlm.nih.gov/dailymed/services/v2/spls.json*' => Http::response(['data' => []]),
+        ]);
+
         $this->actingAs($admin)
             ->post(route('admin.medicines.store'), [
                 'name' => 'Efferalgan',
@@ -357,34 +363,115 @@ class AdminMedicationTest extends TestCase
         Storage::disk('public')->assertExists($medicine->image_path);
     }
 
-    public function test_rximage_sync_saves_medicine_image_and_preserves_existing_image(): void
+    public function test_dailymed_sync_saves_and_replaces_medicine_image_when_requested(): void
     {
         Storage::fake('public');
         Http::preventStrayRequests();
         Http::fake([
-            'rximage.nlm.nih.gov/api/rximage/1/rxnav*' => Http::response([
-                'nlmRxImages' => [
-                    ['imageUrl' => 'https://rximage.nlm.nih.gov/example/paracetamol.jpg'],
+            'dailymed.nlm.nih.gov/dailymed/services/v2/spls.json*' => function (ClientRequest $request) {
+                parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+                return ($query['drug_name'] ?? null) === 'Salbutamol'
+                    ? Http::response(['data' => []])
+                    : Http::response([
+                        'data' => [
+                            [
+                                'setid' => '574824f3-51cc-4b94-9c10-e3204d8b19f8',
+                                'title' => 'BRAND NAME (ALBUTEROL) SOLUTION [TEST LABELER]',
+                            ],
+                        ],
+                    ]);
+            },
+            'dailymed.nlm.nih.gov/dailymed/services/v2/spls/574824f3-51cc-4b94-9c10-e3204d8b19f8/media.json' => Http::response([
+                'data' => [
+                    'media' => [
+                        [
+                            'mime_type' => 'image/jpeg',
+                            'name' => 'albuterol-carton.jpg',
+                            'url' => 'https://dailymed.nlm.nih.gov/dailymed/image.cfm?setid=574824f3-51cc-4b94-9c10-e3204d8b19f8&name=albuterol-carton.jpg',
+                        ],
+                    ],
                 ],
             ]),
-            'rximage.nlm.nih.gov/example/paracetamol.jpg' => Http::response(
-                "fake-image",
+            'dailymed.nlm.nih.gov/dailymed/image.cfm*' => Http::response(
+                'fake-image',
                 200,
                 ['Content-Type' => 'image/jpeg'],
             ),
         ]);
 
-        $medicine = Medicine::query()->where('name', 'Paracetamol')->firstOrFail();
+        $medicine = Medicine::query()->where('name', 'Salbutamol')->firstOrFail();
+        $oldImagePath = 'medicines/old-salbutamol.jpg';
+        Storage::disk('public')->put($oldImagePath, 'old-image');
+        $medicine->update(['image_path' => $oldImagePath]);
         $service = app(MedicineImageService::class);
 
-        $this->assertTrue($service->sync($medicine));
-        $medicine->refresh();
-        $this->assertNotNull($medicine->image_path);
-        Storage::disk('public')->assertExists($medicine->image_path);
-
-        $existingPath = $medicine->image_path;
         $this->assertFalse($service->sync($medicine));
+        $this->assertTrue($service->sync($medicine, replaceExisting: true));
+        $medicine->refresh();
+        $this->assertNotSame($oldImagePath, $medicine->image_path);
+        Storage::disk('public')->assertExists($medicine->image_path);
+        Storage::disk('public')->assertMissing($oldImagePath);
+        Http::assertSentCount(4);
+    }
+
+    public function test_dailymed_sync_preserves_existing_image_when_no_match_is_found(): void
+    {
+        Storage::fake('public');
+        Http::preventStrayRequests();
+        Http::fake([
+            'dailymed.nlm.nih.gov/dailymed/services/v2/spls.json*' => Http::response(['data' => []]),
+        ]);
+
+        $medicine = Medicine::query()->where('name', 'Ibuprofen')->firstOrFail();
+        $existingPath = 'medicines/existing-ibuprofen.jpg';
+        Storage::disk('public')->put($existingPath, 'existing-image');
+        $medicine->update(['image_path' => $existingPath]);
+
+        $synced = app(MedicineImageService::class)->sync($medicine, replaceExisting: true);
+
+        $this->assertFalse($synced);
         $this->assertSame($existingPath, $medicine->fresh()->image_path);
+        Storage::disk('public')->assertExists($existingPath);
+    }
+
+    public function test_dailymed_sync_ignores_media_urls_outside_dailymed(): void
+    {
+        Storage::fake('public');
+        Http::preventStrayRequests();
+        Http::fake([
+            'dailymed.nlm.nih.gov/dailymed/services/v2/spls.json*' => Http::response([
+                'data' => [
+                    [
+                        'setid' => '3c8df1e5-61bc-4e70-b6b9-8973986ad589',
+                        'title' => 'IBUPROFEN TABLET [TEST LABELER]',
+                    ],
+                ],
+            ]),
+            'dailymed.nlm.nih.gov/dailymed/services/v2/spls/3c8df1e5-61bc-4e70-b6b9-8973986ad589/media.json' => Http::response([
+                'data' => [
+                    'media' => [
+                        [
+                            'mime_type' => 'image/jpeg',
+                            'name' => 'ibuprofen.jpg',
+                            'url' => 'https://images.example.test/ibuprofen.jpg',
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $medicine = Medicine::query()->where('name', 'Ibuprofen')->firstOrFail();
+        $existingPath = 'medicines/existing-ibuprofen.jpg';
+        Storage::disk('public')->put($existingPath, 'existing-image');
+        $medicine->update(['image_path' => $existingPath]);
+
+        $synced = app(MedicineImageService::class)->sync($medicine, replaceExisting: true);
+
+        $this->assertFalse($synced);
+        $this->assertSame($existingPath, $medicine->fresh()->image_path);
+        Storage::disk('public')->assertExists($existingPath);
+        Http::assertSentCount(2);
     }
 
     public function test_admin_medicine_catalog_rejects_duplicate_name(): void

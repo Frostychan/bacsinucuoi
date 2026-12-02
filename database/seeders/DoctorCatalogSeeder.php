@@ -85,7 +85,7 @@ class DoctorCatalogSeeder extends Seeder
                 ],
             );
 
-            if ($index <= 30
+            if ($index <= 80
                 && ($profile->image_path === null
                     || str_starts_with((string) $profile->image_path, 'images/doctors/catalog/'))) {
                 $profile->update([

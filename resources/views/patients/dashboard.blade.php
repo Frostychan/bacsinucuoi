@@ -49,7 +49,7 @@
                 <div class="doctor-photo-wrap">
                     @if ($doctor->doctorProfile?->image_path && ! str_starts_with($doctor->doctorProfile->image_path, 'images/doctors/catalog/'))
                         <img class="doctor-photo" src="{{ str_starts_with($doctor->doctorProfile->image_path, 'images/') ? asset($doctor->doctorProfile->image_path) : asset('storage/'.$doctor->doctorProfile->image_path) }}" alt="Ảnh minh họa bác sĩ {{ $doctor->name }}" loading="lazy">
-                    @elseif (preg_match('/doctor(\d{3})@medcare\.test/', (string) $doctor->email, $catalogMatch) && (int) $catalogMatch[1] <= 30)
+                    @elseif (preg_match('/doctor(\d{3})@medcare\.test/', (string) $doctor->email, $catalogMatch) && (int) $catalogMatch[1] <= 80)
                         <img class="doctor-photo" src="{{ asset('images/doctors/catalog/doctor-'.str_pad((string) (int) $catalogMatch[1], 3, '0', STR_PAD_LEFT).'.png') }}" alt="Ảnh minh họa bác sĩ {{ $doctor->name }}" loading="lazy">
                     @else
                         <div class="doctor-photo doctor-photo-placeholder" role="img" aria-label="Chưa có ảnh bác sĩ {{ $doctor->name }}">{{ strtoupper(substr($doctor->name, 0, 1)) }}</div>

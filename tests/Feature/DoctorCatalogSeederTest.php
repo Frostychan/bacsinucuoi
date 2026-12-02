@@ -19,6 +19,17 @@ class DoctorCatalogSeederTest extends TestCase
 
         $this->assertSame(100, User::query()->where('role', 'doctor')->count());
         $this->assertSame(100, DoctorProfile::query()->count());
+        $this->assertDatabaseHas('doctor_profiles', [
+            'user_id' => User::where('email', 'doctor031@medcare.test')->value('id'),
+            'image_path' => 'images/doctors/catalog/doctor-031.png',
+        ]);
+        $this->assertDatabaseHas('doctor_profiles', [
+            'user_id' => User::where('email', 'doctor080@medcare.test')->value('id'),
+            'image_path' => 'images/doctors/catalog/doctor-080.png',
+        ]);
+        $this->assertNull(User::where('email', 'doctor081@medcare.test')->firstOrFail()->doctorProfile->image_path);
+        $this->assertFileExists(public_path('images/doctors/catalog/doctor-031.png'));
+        $this->assertFileExists(public_path('images/doctors/catalog/doctor-080.png'));
 
         $doctor = User::where('email', 'doctor001@medcare.test')->firstOrFail();
         $doctor->update(['name' => 'Bác sĩ tên tùy chỉnh']);

@@ -19,7 +19,7 @@
                     <img class="doctor-admin-photo"
                         src="{{ str_starts_with($profile->image_path, 'images/') ? asset($profile->image_path) : asset('storage/'.$profile->image_path) }}"
                         alt="Ảnh bác sĩ {{ $doctor->name }}" loading="lazy">
-                @elseif (preg_match('/doctor(\d{3})@medcare\.test/', (string) $doctor->email, $catalogMatch) && (int) $catalogMatch[1] <= 30)
+                @elseif (preg_match('/doctor(\d{3})@medcare\.test/', (string) $doctor->email, $catalogMatch) && (int) $catalogMatch[1] <= 80)
                     <img class="doctor-admin-photo"
                         src="{{ asset('images/doctors/catalog/doctor-'.str_pad((string) (int) $catalogMatch[1], 3, '0', STR_PAD_LEFT).'.png') }}"
                         alt="Ảnh bác sĩ {{ $doctor->name }}" loading="lazy">
