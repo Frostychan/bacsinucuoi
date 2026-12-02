@@ -64,6 +64,18 @@ class AdminMedicationTest extends TestCase
             ->assertSee('12,50 ₫');
     }
 
+    public function test_admin_medicine_image_uses_the_current_http_origin_in_local_environment(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $medicine = Medicine::query()->where('name', 'Paracetamol')->firstOrFail();
+        $imagePath = 'medicines/dailymed-example.jpg';
+        $medicine->update(['image_path' => $imagePath]);
+
+        $this->actingAs($admin)
+            ->get('/admin/medicines')
+            ->assertSee('src="http://localhost:8000/storage/'.$imagePath.'"', false);
+    }
+
     public function test_non_admin_cannot_change_medicine_price(): void
     {
         $patient = User::factory()->create(['role' => 'customer']);
