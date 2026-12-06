@@ -8,6 +8,7 @@ use App\Models\MedicalRecord;
 use App\Models\Medicine;
 use App\Models\User;
 use App\Support\AppointmentAvailability;
+use App\Support\DoctorWeeklySchedule;
 use App\Support\MedicationCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -34,8 +35,11 @@ class AppointmentController extends Controller
         $doctors = User::query()->where('role', 'doctor')
             ->whereHas('doctorProfile', fn ($query) => $query->where('is_accepting', true))
             ->with('doctorProfile.specialty')->orderBy('name')->get();
+        $workScheduleDoctors = $doctors->filter(
+            fn (User $doctor): bool => DoctorWeeklySchedule::appliesTo($doctor),
+        )->values();
 
-        return view('patients.appointments.create', compact('doctors'));
+        return view('patients.appointments.create', compact('doctors', 'workScheduleDoctors'));
     }
 
     public function availability(Request $request, User $doctor, AppointmentAvailability $availability): JsonResponse

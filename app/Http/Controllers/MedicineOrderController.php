@@ -236,7 +236,25 @@ class MedicineOrderController extends Controller
         $medicines = array_values(array_unique($medicines));
         abort_if($medicines === [] && ! $appointment->medicineOrder, 404);
 
-        return view('patients.medicine-orders.checkout', compact('appointment', 'medicines', 'medicineQuantities'));
+        $catalogMedicines = Medicine::query()
+            ->whereIn('name', $medicines)
+            ->get(['name', 'image_path'])
+            ->keyBy('name');
+        $medicineImages = [];
+
+        foreach ($medicines as $medicineName) {
+            $medicineImages[$medicineName] = $this->medicineImageUrl(
+                $catalogMedicines->get($medicineName)?->image_path,
+                $medicineName,
+            );
+        }
+
+        return view('patients.medicine-orders.checkout', compact(
+            'appointment',
+            'medicines',
+            'medicineImages',
+            'medicineQuantities',
+        ));
     }
 
     public function store(Request $request, Appointment $appointment): RedirectResponse
@@ -410,6 +428,7 @@ class MedicineOrderController extends Controller
 
             $paymentItems[] = [
                 'name' => $item->medicine_name,
+                'image' => $this->medicineImageUrl($item->medicine?->image_path, $item->medicine_name),
                 'quantity' => $item->quantity,
                 'unitPrice' => $unitPrice,
                 'lineTotalCents' => $lineTotalCents,
@@ -425,6 +444,17 @@ class MedicineOrderController extends Controller
             'unpricedMedicines' => $unpricedMedicines,
             'hasEstimates' => $hasEstimates,
         ];
+    }
+
+    private function medicineImageUrl(?string $imagePath, string $medicineName): string
+    {
+        if ($imagePath === null || trim($imagePath) === '') {
+            return asset(MedicationCatalog::imagePath($medicineName));
+        }
+
+        return str_starts_with($imagePath, 'images/')
+            ? asset($imagePath)
+            : asset('storage/'.$imagePath);
     }
 
     private function amountInCents(string $amount): int

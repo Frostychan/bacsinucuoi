@@ -253,9 +253,18 @@
         .booking-card .section-link { color: var(--muted); font-weight: 600; }
         .booking-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, .8fr); gap: 20px; align-items: start; }
         .booking-info-column { display: grid; grid-column: 1; grid-row: 1; gap: 20px; }
-        .doctor-picker-panel, .booking-schedule-panel, .booking-details-panel { padding: 22px; }
+        .doctor-picker-panel, .booking-schedule-panel, .booking-work-panel, .booking-details-panel { padding: 22px; }
         .doctor-picker-panel { grid-column: 2; grid-row: 1; }
-        .doctor-picker-panel .section-title, .booking-schedule-panel .section-title, .booking-details-panel .section-title { padding: 0 0 16px; }
+        .doctor-picker-panel .section-title, .booking-schedule-panel .section-title, .booking-work-panel .section-title, .booking-details-panel .section-title { padding: 0 0 16px; }
+        .booking-work-count { padding: 5px 10px; border-radius: 999px; color: var(--primary-dark); background: #e2f6f6; font-size: 12px; font-weight: 800; }
+        .booking-work-doctors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+        .weekly-work-doctor { display: grid; min-width: 0; gap: 3px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+        .weekly-work-doctor strong { overflow: hidden; color: var(--ink); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+        .weekly-work-doctor span { color: var(--muted); font-size: 12px; }
+        .booking-work-hours { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0 0; }
+        .booking-work-hours > div { display: grid; align-content: start; gap: 6px; padding: 12px; border-radius: 10px; background: #f5f9fb; }
+        .booking-work-hours dt { color: var(--muted); font-size: 12px; }
+        .booking-work-hours dd { margin: 0; color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.6; }
         .doctor-picker-list { display: grid; gap: 10px; max-height: 680px; overflow-y: auto; }
         .doctor-choice { display: flex; align-items: flex-start; gap: 12px; padding: 15px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; transition: .18s ease; }
         .doctor-choice:hover, .doctor-choice.selected { border-color: var(--primary); background: #f1fbfb; box-shadow: 0 0 0 2px rgba(8,126,139,.08); }
@@ -318,6 +327,8 @@
         .medicine-select-label input { width: 17px; height: 17px; accent-color: var(--primary); }
         .medicine-quantity-label { display: flex; align-items: center; gap: 10px; margin: 0; white-space: nowrap; }
         .medicine-quantity { width: 100px; padding: 8px 10px; }
+        .medicine-order-photo { width: 64px; height: 64px; flex: 0 0 64px; border: 1px solid var(--line); border-radius: 10px; object-fit: contain; background: #fff; }
+        .payment-medicine-item { display: flex; min-width: 0; align-items: center; gap: 12px; }
         .medicine-order-confirmation h2 { margin-bottom: 8px; color: var(--success); font-size: 19px; }
         .medicine-order-confirmation p, .medicine-order-confirmation li { color: var(--muted); font-size: 14px; line-height: 1.7; }
         .medicine-order-confirmation ul { padding-left: 20px; }
@@ -410,6 +421,7 @@
             .booking-layout { grid-template-columns: 1fr; }
             .booking-info-column, .doctor-picker-panel { grid-column: 1; grid-row: auto; }
             .doctor-picker-list { max-height: 360px; }
+            .booking-work-doctors, .booking-work-hours { grid-template-columns: 1fr; }
             .catalog-grid:not(.doctor-catalog-grid) { grid-template-columns: 1fr; }
             .patient-hero { grid-template-columns: 1fr; gap: 10px; }
             .medicine-order-row { align-items: flex-start; flex-direction: column; gap: 12px; }
@@ -649,8 +661,12 @@
                     }
 
                     message.textContent = slots.length
-                        ? 'Chọn một giờ còn trống. Khung khám hoạt động từ 08:00 đến 17:00.'
-                        : 'Ngày này không còn khung giờ trống cho bác sĩ đã chọn.';
+                        ? (doctor.dataset.weeklySchedule === 'true'
+                            ? 'Lịch tuần: Thứ 2–6 từ 08:00–12:00 và 13:00–17:00; Thứ 7 từ 08:00–12:00; Chủ nhật nghỉ.'
+                            : 'Chọn một giờ còn trống. Khung khám hoạt động từ 08:00 đến 17:00.')
+                        : (doctor.dataset.weeklySchedule === 'true'
+                            ? 'Bác sĩ nghỉ vào ngày đã chọn hoặc không còn khung giờ trống.'
+                            : 'Ngày này không còn khung giờ trống cho bác sĩ đã chọn.');
                 } catch (error) {
                     if (currentRequest === requestNumber) {
                         message.textContent = 'Không tải được lịch trống. Vui lòng thử lại.';

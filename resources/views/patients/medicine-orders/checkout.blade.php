@@ -39,6 +39,12 @@
                                     name="items[{{ $index }}][selected]"
                                     value="1"
                                 >
+                                <img
+                                    class="medicine-order-photo"
+                                    src="{{ $medicineImages[$medicine] }}"
+                                    alt="Ảnh thuốc {{ $medicine }}"
+                                    loading="lazy"
+                                >
                                 <strong>{{ $medicine }}</strong>
                             </label>
                             <input type="hidden" name="items[{{ $index }}][medicine_name]" value="{{ $medicine }}">

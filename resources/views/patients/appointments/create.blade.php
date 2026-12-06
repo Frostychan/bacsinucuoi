@@ -22,6 +22,7 @@
                     <label class="doctor-choice">
                         <input type="radio" name="doctor_id" value="{{ $doctor->id }}"
                             data-availability-url="{{ route('booking.doctors.availability', $doctor) }}"
+                            @if ($workScheduleDoctors->contains('id', $doctor->id)) data-weekly-schedule="true" @endif
                             @checked(old('doctor_id', request('doctor_id')) == $doctor->id) required>
                         <span class="doctor-choice-copy">
                             <strong>{{ $doctor->name }}</strong>
@@ -57,6 +58,37 @@
                     </div>
                 </div>
             </section>
+
+            @if ($workScheduleDoctors->isNotEmpty())
+                <section class="card booking-work-panel" aria-labelledby="booking-work-title">
+                    <div class="section-title">
+                        <h2 id="booking-work-title">Lịch làm việc trong tuần</h2>
+                        <span class="booking-work-count">{{ $workScheduleDoctors->count() }} bác sĩ</span>
+                    </div>
+                    <div class="booking-work-doctors">
+                        @foreach ($workScheduleDoctors as $workScheduleDoctor)
+                            <div class="weekly-work-doctor">
+                                <strong>{{ $workScheduleDoctor->name }}</strong>
+                                <span>{{ $workScheduleDoctor->doctorProfile?->specialty?->name ?? 'Bác sĩ đa khoa' }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                    <dl class="booking-work-hours">
+                        <div>
+                            <dt>Thứ 2 – Thứ 6</dt>
+                            <dd>08:00–12:00<br>13:00–17:00</dd>
+                        </div>
+                        <div>
+                            <dt>Thứ 7</dt>
+                            <dd>08:00–12:00</dd>
+                        </div>
+                        <div>
+                            <dt>Chủ nhật</dt>
+                            <dd>Nghỉ</dd>
+                        </div>
+                    </dl>
+                </section>
+            @endif
 
             <section class="card booking-details-panel" aria-labelledby="booking-details-title">
                 <div class="section-title"><h2 id="booking-details-title">Thông tin khám</h2></div>

@@ -111,19 +111,27 @@
             <ul>
                 @foreach ($paymentItems as $item)
                     <li>
-                        <span>
-                            {{ $item['name'] }} × {{ $item['quantity'] }}
-                            @if ($item['unitPrice'] !== null)
-                                @php($formattedUnitPrice = number_format((float) $item['unitPrice'], 2, ',', '.'))
-                                <small>({{ str_ends_with($formattedUnitPrice, ',00') ? substr($formattedUnitPrice, 0, -3) : $formattedUnitPrice }} ₫ / đơn vị)</small>
-                            @endif
-                            @if ($item['isEstimate'])
-                                <small>Giá tham khảo, cần xác nhận trước khi mua.</small>
-                            @endif
-                            @if ($item['source'])
-                                <small><a href="{{ $item['source'] }}" target="_blank" rel="noopener noreferrer">Nguồn tham khảo</a></small>
-                            @endif
-                        </span>
+                        <div class="payment-medicine-item">
+                            <img
+                                class="medicine-order-photo"
+                                src="{{ $item['image'] }}"
+                                alt="Ảnh thuốc {{ $item['name'] }}"
+                                loading="lazy"
+                            >
+                            <span>
+                                {{ $item['name'] }} × {{ $item['quantity'] }}
+                                @if ($item['unitPrice'] !== null)
+                                    @php($formattedUnitPrice = number_format((float) $item['unitPrice'], 2, ',', '.'))
+                                    <small>({{ str_ends_with($formattedUnitPrice, ',00') ? substr($formattedUnitPrice, 0, -3) : $formattedUnitPrice }} ₫ / đơn vị)</small>
+                                @endif
+                                @if ($item['isEstimate'])
+                                    <small>Giá tham khảo, cần xác nhận trước khi mua.</small>
+                                @endif
+                                @if ($item['source'])
+                                    <small><a href="{{ $item['source'] }}" target="_blank" rel="noopener noreferrer">Nguồn tham khảo</a></small>
+                                @endif
+                            </span>
+                        </div>
                         <strong>
                             {{ $item['lineTotalCents'] === null ? 'Chưa có giá' : number_format(intdiv($item['lineTotalCents'], 100), 0, ',', '.').($item['lineTotalCents'] % 100 === 0 ? '' : ','.str_pad((string) ($item['lineTotalCents'] % 100), 2, '0', STR_PAD_LEFT)).' ₫' }}
                         </strong>

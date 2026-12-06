@@ -23,6 +23,87 @@ class PatientAppointmentTest extends TestCase
         $response->assertSee('name="patient_age"', false);
     }
 
+    public function test_customer_sees_weekly_schedule_for_only_the_eight_sample_doctors(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+        foreach (range(1, 9) as $number) {
+            $this->createDoctor(sprintf('doctor%03d@medcare.test', $number));
+        }
+
+        $response = $this->actingAs($customer)->get(route('patient.appointments.create'));
+
+        $this->assertSame(8, substr_count($response->getContent(), 'class="weekly-work-doctor"'));
+        $response->assertSee('Lịch làm việc trong tuần');
+        $response->assertSee('Thứ 2 – Thứ 6');
+        $response->assertSee('08:00–12:00');
+        $response->assertSee('13:00–17:00');
+        $response->assertSee('Chủ nhật');
+    }
+
+    public function test_sample_doctor_slots_follow_the_weekly_schedule_and_break(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+        $doctor = $this->createDoctor('doctor001@medcare.test');
+
+        $weekdaySlots = $this->actingAs($customer)
+            ->getJson(route('booking.doctors.availability', $doctor).'?date=2030-01-07')
+            ->assertOk()
+            ->json('slots');
+        $weekdayValues = collect($weekdaySlots)->pluck('value')->all();
+        $this->assertContains('2030-01-07T11:30', $weekdayValues);
+        $this->assertNotContains('2030-01-07T12:00', $weekdayValues);
+        $this->assertNotContains('2030-01-07T12:30', $weekdayValues);
+        $this->assertContains('2030-01-07T13:00', $weekdayValues);
+        $this->assertContains('2030-01-07T16:30', $weekdayValues);
+
+        $saturdaySlots = $this->actingAs($customer)
+            ->getJson(route('booking.doctors.availability', $doctor).'?date=2030-01-12')
+            ->assertOk()
+            ->json('slots');
+        $saturdayValues = collect($saturdaySlots)->pluck('value')->all();
+        $this->assertContains('2030-01-12T11:30', $saturdayValues);
+        $this->assertNotContains('2030-01-12T12:00', $saturdayValues);
+
+        $sundaySlots = $this->actingAs($customer)
+            ->getJson(route('booking.doctors.availability', $doctor).'?date=2030-01-13')
+            ->assertOk()
+            ->json('slots');
+        $this->assertSame([], $sundaySlots);
+    }
+
+    public function test_customer_cannot_book_a_sample_doctor_during_the_lunch_break(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+        $doctor = $this->createDoctor('doctor001@medcare.test');
+
+        $response = $this->actingAs($customer)->from(route('patient.appointments.create'))
+            ->post(route('patient.appointments.store'), [
+                'doctor_id' => $doctor->id,
+                'appointment_date' => '2030-01-07',
+                'starts_at' => '2030-01-07T12:00',
+                'patient_age' => 35,
+                'reason' => 'Khám tổng quát',
+            ]);
+
+        $response->assertSessionHasErrors('starts_at');
+        $this->assertSame(0, Appointment::count());
+    }
+
+    public function test_non_sample_doctors_keep_the_default_hours_on_sunday(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+        $doctor = $this->createDoctor('regular-doctor@medcare.test');
+
+        $response = $this->actingAs($customer)
+            ->getJson(route('booking.doctors.availability', $doctor).'?date=2030-01-13')
+            ->assertOk();
+
+        $slotValues = collect($response->json('slots'))->pluck('value')->all();
+        $this->assertContains('2030-01-13T08:00', $slotValues);
+        $this->assertContains('2030-01-13T12:00', $slotValues);
+        $this->assertContains('2030-01-13T16:30', $slotValues);
+    }
+
     public function test_customer_can_submit_appointment_using_form_datetime_and_age_fields(): void
     {
         $customer = User::factory()->create(['role' => 'customer']);
@@ -129,5 +210,20 @@ class PatientAppointmentTest extends TestCase
 
         $response->assertSessionHasErrors('starts_at');
         $this->assertSame(0, Appointment::count());
+    }
+
+    private function createDoctor(string $email): User
+    {
+        $doctor = User::factory()->create([
+            'email' => $email,
+            'role' => 'doctor',
+        ]);
+        DoctorProfile::create([
+            'user_id' => $doctor->id,
+            'slot_duration' => 30,
+            'is_accepting' => true,
+        ]);
+
+        return $doctor;
     }
 }

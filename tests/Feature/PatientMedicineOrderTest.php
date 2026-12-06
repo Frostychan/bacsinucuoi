@@ -7,6 +7,7 @@ use App\Models\MedicalRecord;
 use App\Models\Medicine;
 use App\Models\MedicineOrder;
 use App\Models\User;
+use App\Support\MedicationCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,6 +18,8 @@ class PatientMedicineOrderTest extends TestCase
     public function test_patient_can_open_checkout_for_medicines_prescribed_to_them(): void
     {
         [$patient, $appointment] = $this->createCompletedAppointmentWithPrescription();
+        $paracetamolImagePath = 'medicines/paracetamol-dailymed.jpg';
+        Medicine::query()->where('name', 'Paracetamol')->update(['image_path' => $paracetamolImagePath]);
         $appointment->medicalRecord->medications()->create([
             'medicine_name' => 'Paracetamol',
             'quantity' => 8,
@@ -31,6 +34,8 @@ class PatientMedicineOrderTest extends TestCase
             ->get(route('patient.medicine-orders.checkout', $appointment))
             ->assertSee('Paracetamol')
             ->assertSee('Ibuprofen')
+            ->assertSee('src="'.asset('storage/'.$paracetamolImagePath).'"', false)
+            ->assertSee('src="'.asset(MedicationCatalog::imagePath('Ibuprofen')).'"', false)
             ->assertSee('name="items[0][medicine_name]"', false)
             ->assertSee('type="checkbox"', false)
             ->assertSee('value="8"', false)
@@ -217,7 +222,8 @@ class PatientMedicineOrderTest extends TestCase
     {
         [$patient, $appointment] = $this->createCompletedAppointmentWithPrescription();
         $medicine = Medicine::query()->where('name', 'Paracetamol')->firstOrFail();
-        $medicine->update(['price' => '12.50', 'unit' => 'viên']);
+        $imagePath = 'medicines/paracetamol-payment.jpg';
+        $medicine->update(['price' => '12.50', 'unit' => 'viên', 'image_path' => $imagePath]);
 
         $this->actingAs($patient)->post(route('patient.medicine-orders.store', $appointment), [
             'items' => [
@@ -230,6 +236,7 @@ class PatientMedicineOrderTest extends TestCase
             ->get(route('patient.medicine-orders.payment', $appointment))
             ->assertSee('25 ₫')
             ->assertSee('12,50 ₫ / đơn vị')
+            ->assertSee('src="'.asset('storage/'.$imagePath).'"', false)
             ->assertDontSee('12,5 ₫ / đơn vị')
             ->assertSee('Chỉ thử luồng mô phỏng (không chuyển tiền)');
 
@@ -242,6 +249,7 @@ class PatientMedicineOrderTest extends TestCase
             ->assertSee('Đã hoàn tất mô phỏng')
             ->assertSee('Không có giao dịch thật nào được gửi')
             ->assertSee('VNPay (mô phỏng)')
+            ->assertSee('src="'.asset('storage/'.$imagePath).'"', false)
             ->assertSee('25 ₫');
 
         $this->assertDatabaseHas('medicine_order_items', [
