@@ -252,13 +252,14 @@
         .booking-card .section-title { padding: 0 0 20px; }
         .booking-card .section-link { color: var(--muted); font-weight: 600; }
         .booking-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, .8fr); gap: 20px; align-items: start; }
-        .booking-info-column { display: grid; grid-column: 1; grid-row: 1; gap: 20px; }
+        .booking-info-column { display: grid; min-width: 0; grid-column: 1; grid-row: 1; gap: 20px; }
         .doctor-picker-panel, .booking-schedule-panel, .booking-work-panel, .booking-details-panel { padding: 22px; }
+        .booking-work-panel { min-width: 0; }
         .doctor-picker-panel { grid-column: 2; grid-row: 1; }
         .doctor-picker-panel .section-title, .booking-schedule-panel .section-title, .booking-work-panel .section-title, .booking-details-panel .section-title { padding: 0 0 16px; }
         .booking-work-count { padding: 5px 10px; border-radius: 999px; color: var(--primary-dark); background: #e2f6f6; font-size: 12px; font-weight: 800; }
         .booking-work-note { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
-        .booking-work-table-wrap { margin-top: 10px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+        .booking-work-table-wrap { max-width: 100%; min-width: 0; margin-top: 10px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
         .booking-work-table { width: 100%; min-width: 1080px; border-collapse: separate; border-spacing: 0; color: var(--ink); font-size: 12px; text-align: center; }
         .booking-work-table th, .booking-work-table td { padding: 11px 9px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
         .booking-work-table thead th { color: var(--ink); background: #f5f9fb; font-weight: 800; white-space: nowrap; }
