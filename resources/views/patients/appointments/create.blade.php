@@ -73,20 +73,49 @@
                             </div>
                         @endforeach
                     </div>
-                    <dl class="booking-work-hours">
-                        <div>
-                            <dt>Thứ 2 – Thứ 6</dt>
-                            <dd>08:00–12:00<br>13:00–17:00</dd>
-                        </div>
-                        <div>
-                            <dt>Thứ 7</dt>
-                            <dd>08:00–12:00</dd>
-                        </div>
-                        <div>
-                            <dt>Chủ nhật</dt>
-                            <dd>Nghỉ</dd>
-                        </div>
-                    </dl>
+                    <p class="booking-work-note">Các ô ghi số bác sĩ áp dụng cho danh sách phía trên.</p>
+                    <div class="booking-work-table-wrap" role="region" aria-label="Bảng lịch làm việc theo thứ" tabindex="0">
+                        <table class="booking-work-table">
+                            <caption class="sr-only">Giờ làm việc và số bác sĩ hoạt động trong từng ngày</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Khung giờ</th>
+                                    <th scope="col">Thứ 2</th>
+                                    <th scope="col">Thứ 3</th>
+                                    <th scope="col">Thứ 4</th>
+                                    <th scope="col">Thứ 5</th>
+                                    <th scope="col">Thứ 6</th>
+                                    <th scope="col">Thứ 7</th>
+                                    <th scope="col">Chủ nhật</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <th scope="row">08:00–12:00</th>
+                                    @for ($day = 1; $day <= 6; $day++)
+                                        <td><span class="booking-work-active">{{ $workScheduleDoctors->count() }} bác sĩ</span></td>
+                                    @endfor
+                                    <td><span class="booking-work-off">Nghỉ</span></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">12:00–13:00</th>
+                                    @for ($day = 1; $day <= 5; $day++)
+                                        <td><span class="booking-work-off">Nghỉ trưa</span></td>
+                                    @endfor
+                                    <td><span class="booking-work-off">Hết giờ</span></td>
+                                    <td><span class="booking-work-off">Nghỉ</span></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">13:00–17:00</th>
+                                    @for ($day = 1; $day <= 5; $day++)
+                                        <td><span class="booking-work-active">{{ $workScheduleDoctors->count() }} bác sĩ</span></td>
+                                    @endfor
+                                    <td><span class="booking-work-off">—</span></td>
+                                    <td><span class="booking-work-off">Nghỉ</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </section>
             @endif
 

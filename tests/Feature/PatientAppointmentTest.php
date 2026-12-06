@@ -34,10 +34,18 @@ class PatientAppointmentTest extends TestCase
 
         $this->assertSame(8, substr_count($response->getContent(), 'class="weekly-work-doctor"'));
         $response->assertSee('Lịch làm việc trong tuần');
-        $response->assertSee('Thứ 2 – Thứ 6');
-        $response->assertSee('08:00–12:00');
-        $response->assertSee('13:00–17:00');
+        $response->assertSee('Thứ 2');
+        $response->assertSee('Thứ 3');
+        $response->assertSee('Thứ 4');
+        $response->assertSee('Thứ 5');
+        $response->assertSee('Thứ 6');
+        $response->assertSee('Thứ 7');
         $response->assertSee('Chủ nhật');
+        $response->assertSee('08:00–12:00');
+        $response->assertSee('12:00–13:00');
+        $response->assertSee('13:00–17:00');
+        $response->assertSee('Nghỉ trưa');
+        $response->assertSee('8 bác sĩ');
     }
 
     public function test_sample_doctor_slots_follow_the_weekly_schedule_and_break(): void

@@ -261,10 +261,16 @@
         .weekly-work-doctor { display: grid; min-width: 0; gap: 3px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
         .weekly-work-doctor strong { overflow: hidden; color: var(--ink); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
         .weekly-work-doctor span { color: var(--muted); font-size: 12px; }
-        .booking-work-hours { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0 0; }
-        .booking-work-hours > div { display: grid; align-content: start; gap: 6px; padding: 12px; border-radius: 10px; background: #f5f9fb; }
-        .booking-work-hours dt { color: var(--muted); font-size: 12px; }
-        .booking-work-hours dd { margin: 0; color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.6; }
+        .booking-work-note { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
+        .booking-work-table-wrap { margin-top: 10px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+        .booking-work-table { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; color: var(--ink); font-size: 12px; text-align: center; }
+        .booking-work-table th, .booking-work-table td { padding: 11px 9px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+        .booking-work-table thead th { color: var(--ink); background: #f5f9fb; font-weight: 800; white-space: nowrap; }
+        .booking-work-table tbody th { background: #f8fbfc; font-weight: 700; white-space: nowrap; }
+        .booking-work-table tr > :last-child { border-right: 0; }
+        .booking-work-table tbody tr:last-child > * { border-bottom: 0; }
+        .booking-work-active { color: var(--primary-dark); font-weight: 800; white-space: nowrap; }
+        .booking-work-off { color: var(--muted); white-space: nowrap; }
         .doctor-picker-list { display: grid; gap: 10px; max-height: 680px; overflow-y: auto; }
         .doctor-choice { display: flex; align-items: flex-start; gap: 12px; padding: 15px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; transition: .18s ease; }
         .doctor-choice:hover, .doctor-choice.selected { border-color: var(--primary); background: #f1fbfb; box-shadow: 0 0 0 2px rgba(8,126,139,.08); }
@@ -421,7 +427,7 @@
             .booking-layout { grid-template-columns: 1fr; }
             .booking-info-column, .doctor-picker-panel { grid-column: 1; grid-row: auto; }
             .doctor-picker-list { max-height: 360px; }
-            .booking-work-doctors, .booking-work-hours { grid-template-columns: 1fr; }
+            .booking-work-doctors { grid-template-columns: 1fr; }
             .catalog-grid:not(.doctor-catalog-grid) { grid-template-columns: 1fr; }
             .patient-hero { grid-template-columns: 1fr; gap: 10px; }
             .medicine-order-row { align-items: flex-start; flex-direction: column; gap: 12px; }
