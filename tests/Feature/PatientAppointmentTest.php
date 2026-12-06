@@ -32,7 +32,7 @@ class PatientAppointmentTest extends TestCase
 
         $response = $this->actingAs($customer)->get(route('patient.appointments.create'));
 
-        $this->assertSame(8, substr_count($response->getContent(), 'class="weekly-work-doctor"'));
+        $this->assertSame(88, substr_count($response->getContent(), 'class="booking-work-doctor-name"'));
         $response->assertSee('Lịch làm việc trong tuần');
         $response->assertSee('Thứ 2');
         $response->assertSee('Thứ 3');
@@ -41,11 +41,14 @@ class PatientAppointmentTest extends TestCase
         $response->assertSee('Thứ 6');
         $response->assertSee('Thứ 7');
         $response->assertSee('Chủ nhật');
-        $response->assertSee('08:00–12:00');
+        $response->assertSee('08:00–09:00');
+        $response->assertSee('09:00–10:00');
+        $response->assertSee('10:00–11:00');
+        $response->assertSee('11:00–12:00');
         $response->assertSee('12:00–13:00');
-        $response->assertSee('13:00–17:00');
+        $response->assertSee('13:00–14:00');
+        $response->assertSee('16:00–17:00');
         $response->assertSee('Nghỉ trưa');
-        $response->assertSee('8 bác sĩ');
     }
 
     public function test_sample_doctor_slots_follow_the_weekly_schedule_and_break(): void

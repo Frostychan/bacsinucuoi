@@ -65,18 +65,10 @@
                         <h2 id="booking-work-title">Lịch làm việc trong tuần</h2>
                         <span class="booking-work-count">{{ $workScheduleDoctors->count() }} bác sĩ</span>
                     </div>
-                    <div class="booking-work-doctors">
-                        @foreach ($workScheduleDoctors as $workScheduleDoctor)
-                            <div class="weekly-work-doctor">
-                                <strong>{{ $workScheduleDoctor->name }}</strong>
-                                <span>{{ $workScheduleDoctor->doctorProfile?->specialty?->name ?? 'Bác sĩ đa khoa' }}</span>
-                            </div>
-                        @endforeach
-                    </div>
-                    <p class="booking-work-note">Các ô ghi số bác sĩ áp dụng cho danh sách phía trên.</p>
+                    <p class="booking-work-note">Tên bác sĩ được hiển thị trực tiếp trong khung giờ làm việc.</p>
                     <div class="booking-work-table-wrap" role="region" aria-label="Bảng lịch làm việc theo thứ" tabindex="0">
                         <table class="booking-work-table">
-                            <caption class="sr-only">Giờ làm việc và số bác sĩ hoạt động trong từng ngày</caption>
+                            <caption class="sr-only">Giờ làm việc và danh sách bác sĩ hoạt động trong từng ngày</caption>
                             <thead>
                                 <tr>
                                     <th scope="col">Khung giờ</th>
@@ -90,13 +82,23 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr>
-                                    <th scope="row">08:00–12:00</th>
-                                    @for ($day = 1; $day <= 6; $day++)
-                                        <td><span class="booking-work-active">{{ $workScheduleDoctors->count() }} bác sĩ</span></td>
-                                    @endfor
-                                    <td><span class="booking-work-off">Nghỉ</span></td>
-                                </tr>
+                                @for ($hour = 8; $hour < 12; $hour++)
+                                    <tr>
+                                        <th scope="row">{{ sprintf('%02d:00–%02d:00', $hour, $hour + 1) }}</th>
+                                        @if ($hour === 8)
+                                            @for ($day = 1; $day <= 6; $day++)
+                                                <td rowspan="4">
+                                                    <ul class="booking-work-doctor-names">
+                                                        @foreach ($workScheduleDoctors as $workScheduleDoctor)
+                                                            <li class="booking-work-doctor-name">{{ $workScheduleDoctor->name }}</li>
+                                                        @endforeach
+                                                    </ul>
+                                                </td>
+                                            @endfor
+                                            <td rowspan="4"><span class="booking-work-off">Nghỉ</span></td>
+                                        @endif
+                                    </tr>
+                                @endfor
                                 <tr>
                                     <th scope="row">12:00–13:00</th>
                                     @for ($day = 1; $day <= 5; $day++)
@@ -105,14 +107,24 @@
                                     <td><span class="booking-work-off">Hết giờ</span></td>
                                     <td><span class="booking-work-off">Nghỉ</span></td>
                                 </tr>
-                                <tr>
-                                    <th scope="row">13:00–17:00</th>
-                                    @for ($day = 1; $day <= 5; $day++)
-                                        <td><span class="booking-work-active">{{ $workScheduleDoctors->count() }} bác sĩ</span></td>
-                                    @endfor
-                                    <td><span class="booking-work-off">—</span></td>
-                                    <td><span class="booking-work-off">Nghỉ</span></td>
-                                </tr>
+                                @for ($hour = 13; $hour < 17; $hour++)
+                                    <tr>
+                                        <th scope="row">{{ sprintf('%02d:00–%02d:00', $hour, $hour + 1) }}</th>
+                                        @if ($hour === 13)
+                                            @for ($day = 1; $day <= 5; $day++)
+                                                <td rowspan="4">
+                                                    <ul class="booking-work-doctor-names">
+                                                        @foreach ($workScheduleDoctors as $workScheduleDoctor)
+                                                            <li class="booking-work-doctor-name">{{ $workScheduleDoctor->name }}</li>
+                                                        @endforeach
+                                                    </ul>
+                                                </td>
+                                            @endfor
+                                            <td rowspan="4"><span class="booking-work-off">—</span></td>
+                                            <td rowspan="4"><span class="booking-work-off">Nghỉ</span></td>
+                                        @endif
+                                    </tr>
+                                @endfor
                             </tbody>
                         </table>
                     </div>
